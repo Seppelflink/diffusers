@@ -375,10 +375,6 @@
         if (gameState !== "playing") return;
         tickCount += 1;
         movePlayer();
-        if (gameState !== "playing") {
-          draw();
-          return;
-        }
         checkGhostCollision();
         if (gameState !== "playing") {
           draw();
