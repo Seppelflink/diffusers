@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#090d1d">
+    <link rel="icon" href="data:,">
+    <title>Pac-Man — Midnight Maze</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #090d1d;
+        color: #f5f7ff;
+        font-synthesis: none;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        padding: 32px 16px;
+        background:
+          radial-gradient(ellipse at 50% 20%, rgb(36 57 115 / 35%), transparent 58%),
+          #090d1d;
+      }
+
+      main {
+        width: min(100%, 720px);
+      }
+
+      .eyebrow {
+        margin: 0 0 8px;
+        color: #8d9bc8;
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 0.2em;
+        text-align: center;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 0;
+        color: #fff;
+        font-size: clamp(2rem, 8vw, 3.25rem);
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        line-height: 1;
+        text-align: center;
+        text-shadow: 0 0 28px rgb(255 211 64 / 24%);
+      }
+
+      h1 span {
+        color: #ffd440;
+      }
+
+      .subtitle {
+        margin: 12px 0 24px;
+        color: #a4adca;
+        text-align: center;
+      }
+
+      .game-shell {
+        padding: clamp(12px, 3vw, 20px);
+        border: 1px solid #26345d;
+        border-radius: 20px;
+        background: linear-gradient(145deg, #121a35, #0d1328 70%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 40%), 0 0 40px rgb(43 85 210 / 12%);
+      }
+
+      .hud {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      .stat-label {
+        display: block;
+        margin-bottom: 3px;
+        color: #8491b9;
+        font-size: 0.67rem;
+        font-weight: 800;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+      }
+
+      .stat-value {
+        color: #fff;
+        font-size: 1.15rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: 800;
+      }
+
+      #status {
+        color: #c4cce5;
+        font-size: 0.85rem;
+        text-align: right;
+      }
+
+      .board {
+        overflow: hidden;
+        border: 1px solid #34447b;
+        border-radius: 12px;
+        background: #050817;
+        line-height: 0;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        touch-action: none;
+      }
+
+      .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 16px;
+      }
+
+      .help {
+        margin: 0;
+        color: #a4adca;
+        font-size: 0.8rem;
+        line-height: 1.5;
+      }
+
+      kbd {
+        padding: 2px 6px;
+        border: 1px solid #3c4a73;
+        border-radius: 5px;
+        background: #1a2445;
+        color: #f4f6ff;
+        font: inherit;
+        font-size: 0.75rem;
+      }
+
+      button {
+        flex: 0 0 auto;
+        padding: 10px 14px;
+        border: 1px solid #5b65ed;
+        border-radius: 9px;
+        background: #494ee0;
+        color: white;
+        cursor: pointer;
+        font: inherit;
+        font-size: 0.85rem;
+        font-weight: 800;
+        transition: background 120ms ease, transform 120ms ease;
+      }
+
+      button:hover {
+        background: #5b60f2;
+        transform: translateY(-1px);
+      }
+
+      button:focus-visible {
+        outline: 3px solid #ffd440;
+        outline-offset: 3px;
+      }
+
+      @media (max-width: 480px) {
+        body {
+          padding: 24px 12px;
+        }
+
+        .controls {
+          align-items: flex-start;
+        }
+
+        .help {
+          max-width: 220px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="eyebrow">A tiny arcade classic</p>
+      <h1><span>PAC</span>-MAN</h1>
+      <p class="subtitle">Clear the maze. Don't get caught.</p>
+
+      <section class="game-shell" aria-label="Pac-Man game">
+        <div class="hud">
+          <div>
+            <span class="stat-label">Score</span>
+            <span class="stat-value" id="score">0000</span>
+          </div>
+          <div>
+            <span class="stat-label">Pellets</span>
+            <span class="stat-value" id="pellets">0</span>
+          </div>
+          <div id="status" role="status" aria-live="polite">Ready to play</div>
+        </div>
+
+        <div class="board">
+          <canvas id="game" width="608" height="480" aria-label="Maze game board"></canvas>
+        </div>
+
+        <div class="controls">
+          <p class="help">Move with <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>. Collect every dot and avoid the ghosts.</p>
+          <button id="restart" type="button">New game</button>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      "use strict";
+
+      const TILE = 32;
+      const COLS = 19;
+      const ROWS = 15;
+      const WALL_SEGMENTS = [
+        { y: 3, from: 2, to: 7, gaps: [4] },
+        { y: 3, from: 11, to: 16, gaps: [14] },
+        { y: 5, from: 2, to: 5, gaps: [3] },
+        { y: 5, from: 13, to: 16, gaps: [15] },
+        { y: 9, from: 2, to: 5, gaps: [3] },
+        { y: 9, from: 13, to: 16, gaps: [15] },
+        { y: 11, from: 2, to: 7, gaps: [4] },
+        { y: 11, from: 11, to: 16, gaps: [14] },
+        { x: 4, from: 2, to: 5, gaps: [4] },
+        { x: 7, from: 2, to: 4, gaps: [3] },
+        { x: 11, from: 2, to: 4, gaps: [3] },
+        { x: 14, from: 2, to: 5, gaps: [4] },
+        { x: 4, from: 9, to: 12, gaps: [10] },
+        { x: 7, from: 10, to: 12, gaps: [11] },
+        { x: 11, from: 10, to: 12, gaps: [11] },
+        { x: 14, from: 9, to: 12, gaps: [10] },
+        { y: 7, from: 1, to: 5, gaps: [3] },
+        { y: 7, from: 13, to: 17, gaps: [15] },
+      ];
+      const DIRECTIONS = {
+        ArrowUp: { x: 0, y: -1 },
+        ArrowDown: { x: 0, y: 1 },
+        ArrowLeft: { x: -1, y: 0 },
+        ArrowRight: { x: 1, y: 0 },
+      };
+      const KEY_DIRECTIONS = {
+        w: DIRECTIONS.ArrowUp,
+        s: DIRECTIONS.ArrowDown,
+        a: DIRECTIONS.ArrowLeft,
+        d: DIRECTIONS.ArrowRight,
+      };
+      const GHOST_COLORS = ["#ff5b83", "#48e4e6", "#ff9d4d"];
+      const canvas = document.querySelector("#game");
+      const ctx = canvas.getContext("2d");
+      const scoreDisplay = document.querySelector("#score");
+      const pelletsDisplay = document.querySelector("#pellets");
+      const statusDisplay = document.querySelector("#status");
+      const restartButton = document.querySelector("#restart");
+
+      let walls;
+      let pellets;
+      let player;
+      let ghosts;
+      let score;
+      let remainingPellets;
+      let gameState;
+      let tickCount;
+
+      function createWalls() {
+        const grid = Array.from({ length: ROWS }, (_, y) =>
+          Array.from({ length: COLS }, (_, x) =>
+            x === 0 || y === 0 || x === COLS - 1 || y === ROWS - 1
+          )
+        );
+
+        for (const segment of WALL_SEGMENTS) {
+          for (let point = segment.from; point <= segment.to; point += 1) {
+            if (segment.gaps?.includes(point)) continue;
+            const x = segment.x ?? point;
+            const y = segment.y ?? point;
+            grid[y][x] = true;
+          }
+        }
+        return grid;
+      }
+
+      function startGame() {
+        walls = createWalls();
+        pellets = Array.from({ length: ROWS }, (_, y) =>
+          Array.from({ length: COLS }, (_, x) =>
+            !walls[y][x] && !(x === 9 && y >= 6 && y <= 8)
+          )
+        );
+        player = { x: 9, y: 13, direction: { x: 0, y: 0 }, queued: { x: 0, y: 0 } };
+        ghosts = [
+          { x: 8, y: 7, color: GHOST_COLORS[0], direction: { x: 0, y: -1 } },
+          { x: 9, y: 7, color: GHOST_COLORS[1], direction: { x: 0, y: -1 } },
+          { x: 10, y: 7, color: GHOST_COLORS[2], direction: { x: 0, y: -1 } },
+        ];
+        score = 0;
+        remainingPellets = pellets.flat().filter(Boolean).length;
+        gameState = "ready";
+        tickCount = 0;
+        updateHud();
+        statusDisplay.textContent = "Press a direction to start";
+        draw();
+      }
+
+      function canMove(x, y, direction) {
+        const nextX = x + direction.x;
+        const nextY = y + direction.y;
+        return nextX >= 0 && nextX < COLS && nextY >= 0 && nextY < ROWS && !walls[nextY][nextX];
+      }
+
+      function movePlayer() {
+        if (canMove(player.x, player.y, player.queued)) {
+          player.direction = player.queued;
+        }
+        if (canMove(player.x, player.y, player.direction)) {
+          player.x += player.direction.x;
+          player.y += player.direction.y;
+        }
+
+        if (pellets[player.y][player.x]) {
+          pellets[player.y][player.x] = false;
+          remainingPellets -= 1;
+          score += 10;
+          if (remainingPellets === 0) {
+            gameState = "won";
+            statusDisplay.textContent = "Maze cleared!";
+          }
+          updateHud();
+        }
+      }
+
+      function moveGhost(ghost) {
+        const options = Object.values(DIRECTIONS).filter((direction) =>
+          canMove(ghost.x, ghost.y, direction)
+        );
+        if (options.length === 0) return;
+
+        const reverse = { x: -ghost.direction.x, y: -ghost.direction.y };
+        let choices = options.filter((direction) => !(direction.x === reverse.x && direction.y === reverse.y));
+        if (choices.length === 0) choices = options;
+
+        choices.sort((a, b) => {
+          const aDistance = Math.abs(ghost.x + a.x - player.x) + Math.abs(ghost.y + a.y - player.y);
+          const bDistance = Math.abs(ghost.x + b.x - player.x) + Math.abs(ghost.y + b.y - player.y);
+          return aDistance - bDistance;
+        });
+
+        const choice = Math.random() < 0.25
+          ? choices[Math.floor(Math.random() * choices.length)]
+          : choices[0];
+        ghost.direction = choice;
+        ghost.x += choice.x;
+        ghost.y += choice.y;
+      }
+
+      function checkGhostCollision() {
+        if (ghosts.some((ghost) => ghost.x === player.x && ghost.y === player.y)) {
+          gameState = "lost";
+          statusDisplay.textContent = "Caught! Try again.";
+        }
+      }
+
+      function updateHud() {
+        scoreDisplay.textContent = String(score).padStart(4, "0");
+        pelletsDisplay.textContent = String(remainingPellets);
+      }
+
+      function tick() {
+        if (gameState !== "playing") return;
+        tickCount += 1;
+        movePlayer();
+        checkGhostCollision();
+        if (gameState !== "playing") {
+          draw();
+          return;
+        }
+        if (tickCount % 2 === 0) ghosts.forEach(moveGhost);
+        checkGhostCollision();
+        draw();
+      }
+
+      function drawWall(x, y) {
+        const inset = 2;
+        const radius = 7;
+        const left = x * TILE + inset;
+        const top = y * TILE + inset;
+        const width = TILE - inset * 2;
+        const height = TILE - inset * 2;
+        ctx.beginPath();
+        ctx.roundRect(left, top, width, height, radius);
+        ctx.fillStyle = "#182b70";
+        ctx.fill();
+        ctx.strokeStyle = "#4667de";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      function drawPacman() {
+        const centerX = (player.x + 0.5) * TILE;
+        const centerY = (player.y + 0.5) * TILE;
+        const facing = player.direction.x === 1 ? 0
+          : player.direction.x === -1 ? Math.PI
+          : player.direction.y === 1 ? Math.PI / 2
+          : player.direction.y === -1 ? -Math.PI / 2
+          : 0;
+        const mouth = Math.sin(Date.now() / 75) * 0.2 + 0.28;
+
+        ctx.beginPath();
+        ctx.moveTo(centerX, centerY);
+        ctx.arc(centerX, centerY, TILE * 0.39, facing + mouth, facing + Math.PI * 2 - mouth);
+        ctx.closePath();
+        ctx.fillStyle = "#ffd440";
+        ctx.fill();
+      }
+
+      function drawGhost(ghost) {
+        const centerX = (ghost.x + 0.5) * TILE;
+        const centerY = (ghost.y + 0.5) * TILE;
+        const radius = TILE * 0.36;
+
+        ctx.beginPath();
+        ctx.arc(centerX, centerY - 1, radius, Math.PI, 0);
+        ctx.lineTo(centerX + radius, centerY + radius * 0.85);
+        ctx.lineTo(centerX + radius * 0.48, centerY + radius * 0.62);
+        ctx.lineTo(centerX, centerY + radius * 0.86);
+        ctx.lineTo(centerX - radius * 0.48, centerY + radius * 0.62);
+        ctx.lineTo(centerX - radius, centerY + radius * 0.86);
+        ctx.closePath();
+        ctx.fillStyle = ghost.color;
+        ctx.fill();
+
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.ellipse(centerX - 4, centerY - 1, 3, 4, 0, 0, Math.PI * 2);
+        ctx.ellipse(centerX + 4, centerY - 1, 3, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#17214a";
+        ctx.beginPath();
+        ctx.arc(centerX - 4, centerY, 1.5, 0, Math.PI * 2);
+        ctx.arc(centerX + 4, centerY, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawOverlay(title, subtitle) {
+        ctx.fillStyle = "rgb(5 8 23 / 78%)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffd440";
+        ctx.font = "800 34px system-ui, sans-serif";
+        ctx.fillText(title, canvas.width / 2, canvas.height / 2 - 8);
+        ctx.fillStyle = "#e5e9fb";
+        ctx.font = "500 15px system-ui, sans-serif";
+        ctx.fillText(subtitle, canvas.width / 2, canvas.height / 2 + 22);
+      }
+
+      function draw() {
+        ctx.fillStyle = "#070b1b";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (let y = 0; y < ROWS; y += 1) {
+          for (let x = 0; x < COLS; x += 1) {
+            if (walls[y][x]) {
+              drawWall(x, y);
+            } else if (pellets[y][x]) {
+              ctx.beginPath();
+              ctx.arc((x + 0.5) * TILE, (y + 0.5) * TILE, 2.5, 0, Math.PI * 2);
+              ctx.fillStyle = "#ffe5a0";
+              ctx.fill();
+            }
+          }
+        }
+
+        drawPacman();
+        ghosts.forEach(drawGhost);
+        if (gameState === "won") drawOverlay("YOU WIN!", "The maze is all yours.");
+        if (gameState === "lost") drawOverlay("GAME OVER", "Press New game to try again.");
+      }
+
+      function gameLoop() {
+        if (gameState === "playing") draw();
+        requestAnimationFrame(gameLoop);
+      }
+
+      window.addEventListener("keydown", (event) => {
+        const direction = DIRECTIONS[event.key] ?? KEY_DIRECTIONS[event.key.toLowerCase()];
+        if (!direction) return;
+        event.preventDefault();
+        if (gameState === "ready") {
+          gameState = "playing";
+          statusDisplay.textContent = "Good luck!";
+        }
+        player.queued = direction;
+      });
+
+      restartButton.addEventListener("click", startGame);
+      window.setInterval(tick, 150);
+      startGame();
+      requestAnimationFrame(gameLoop);
+    </script>
+  </body>
+</html>
